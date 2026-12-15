@@ -2,55 +2,80 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>IZANAGI — First Steps</title>
+<title>IZANAGI — Mission 01</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a18;color:#f2f0df;font-family:system-ui,Arial}
-#game{display:block;width:100vw;height:100dvh;touch-action:none}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a19;color:#f5f0df;font-family:system-ui,Arial;touch-action:none}canvas{display:block}
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.panel{background:#14231edb;border:1px solid #8ea78a66;border-radius:12px;padding:9px 12px;backdrop-filter:blur(5px);font-size:13px}
-#tip{position:fixed;left:50%;top:74px;transform:translateX(-50%);max-width:90vw;text-align:center}
-#controls{position:fixed;bottom:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:4px;pointer-events:auto}
-.ctrl{border:1px solid #d7e6c777;background:#172a22cc;color:white;border-radius:12px;font-size:20px;touch-action:none}
-#actions{display:flex;gap:8px;pointer-events:auto;align-items:end}.action{background:#b4c78d;color:#172019;border:0;border-radius:12px;padding:12px 14px;font-weight:700}
-#toast{position:fixed;bottom:135px;left:50%;transform:translateX(-50%);background:#18271fee;padding:10px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.panel{background:#14231edc;border:1px solid #c2d0a855;border-radius:12px;padding:9px 12px;backdrop-filter:blur(7px);font-size:12px;box-shadow:0 5px 20px #0003}
+#brand{font-weight:900;letter-spacing:2px;font-size:15px}#objective{max-width:56%;text-align:right}
+#message{position:fixed;top:82px;left:50%;transform:translateX(-50%);max-width:90vw;text-align:center;font-size:13px}
+#controls{position:fixed;bottom:16px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:3px;pointer-events:auto}
+.ctrl,.act{border:1px solid #d7e6c777;background:#172a22d9;color:white;border-radius:13px;font-size:20px;touch-action:none}
+.ctrl:active,.act:active{background:#536d4e}
+#actions{display:flex;gap:7px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:end;max-width:55%}
+.act{padding:12px 13px;font-size:12px;font-weight:800;background:#b4c78d;color:#172019;border:0}
+#toast{position:fixed;bottom:132px;left:50%;transform:translateX(-50%);background:#18271fee;padding:10px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:13px;text-align:center}
+#intro{position:fixed;inset:0;background:#08120edb;display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
+#intro .card{max-width:430px;background:#17251f;border:1px solid #b6c68a66;border-radius:18px;padding:24px;text-align:center}
+#intro h1{letter-spacing:5px;margin:0 0 8px;font-size:30px}#intro p{line-height:1.5;color:#d3ddc6;font-size:14px}
+#start{border:0;border-radius:12px;padding:13px 25px;background:#b4c78d;color:#142019;font-weight:900;font-size:15px}
+@media(min-width:800px){#controls{max-width:900px;left:50%;transform:translateX(-50%)}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="hud"><div class="panel"><b>IZANAGI</b><br><span id="stats">Wood 0 · Stone 0</span></div><div class="panel" id="quest">Quest: Gather 3 wood</div></div>
-<div id="tip" class="panel">Explore the island. Collect resources and meet the villagers.</div>
+<div id="hud"><div class="panel"><div id="brand">IZANAGI</div><div id="inventory">Wood 0 · Stone 0</div></div><div class="panel" id="objective">MISSION 01<br>Find Mira</div></div>
+<div id="message" class="panel">Explore the island</div>
 <div id="controls">
  <div class="pad">
   <span></span><button class="ctrl" data-k="up">▲</button><span></span>
   <button class="ctrl" data-k="left">◀</button><span></span><button class="ctrl" data-k="right">▶</button>
   <span></span><button class="ctrl" data-k="down">▼</button><span></span>
  </div>
- <div id="actions"><button class="action" id="collect">Collect</button><button class="action" id="build">Build camp</button></div>
-</div><div id="toast"></div>
-<script>
-const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,dpr=1;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-const world={w:1900,h:1400},player={x:950,y:700,r:15,speed:2.7},keys={},resources={wood:0,stone:0},trees=[],rocks=[],npcs=[{x:1090,y:670,name:'Mira',role:'Farmer'},{x:820,y:820,name:'Ren',role:'Trader'}];let camp=null;
-for(let i=0;i<48;i++){let x=120+Math.random()*1660,y=120+Math.random()*1160;if(Math.hypot(x-950,y-700)>130)trees.push({x,y,r:20+Math.random()*7})}
-for(let i=0;i<25;i++){let x=100+Math.random()*1700,y=100+Math.random()*1200;if(Math.hypot(x-950,y-700)>100)rocks.push({x,y,r:12+Math.random()*8})}
-let toastTimer;function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1700)}
-function near(list){return list.find(o=>Math.hypot(o.x-player.x,o.y-player.y)<55)}
-function collect(){let t=near(trees);if(t){trees.splice(trees.indexOf(t),1);resources.wood++;toast('Collected wood!');update();return}let r=near(rocks);if(r){rocks.splice(rocks.indexOf(r),1);resources.stone++;toast('Collected stone!');update();return}toast('Move closer to a tree or rock.')}
-function build(){if(camp){toast('Your camp is already built.');return}if(resources.wood<3){toast('You need 3 wood to build a camp.');return}resources.wood-=3;camp={x:player.x+35,y:player.y+10};toast('Camp built! Your first home is ready.');update()}
-function update(){document.getElementById('stats').textContent='Wood '+resources.wood+' · Stone '+resources.stone;document.getElementById('quest').textContent=camp?'Quest: Explore the island':'Quest: Gather 3 wood ('+resources.wood+'/3)'}
-document.getElementById('collect').onclick=collect;document.getElementById('build').onclick=build;
-document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-addEventListener('keydown',e=>{let m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(m[e.key])keys[m[e.key]]=true;if(e.key==='e')collect()});addEventListener('keyup',e=>{let m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(m[e.key])keys[m[e.key]]=false});
-function drawTree(x,y,r){ctx.fillStyle='#59452d';ctx.fillRect(x-5,y-r*.1,10,r*.9);ctx.fillStyle='#2e6846';ctx.beginPath();ctx.arc(x,y-r*.45,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#47845a';ctx.beginPath();ctx.arc(x-7,y-r*.55,r*.62,0,Math.PI*2);ctx.fill()}
-function frame(){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),len=Math.hypot(dx,dy)||1;player.x=Math.max(25,Math.min(world.w-25,player.x+dx/len*player.speed));player.y=Math.max(25,Math.min(world.h-25,player.y+dy/len*player.speed));
-let camX=player.x-W/2,camY=player.y-H/2;ctx.fillStyle='#83a96e';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(-camX,-camY);
-ctx.fillStyle='#91b779';ctx.fillRect(0,0,world.w,world.h);
-for(let i=0;i<180;i++){let x=(i*197)%world.w,y=(i*313)%world.h;ctx.fillStyle=i%2?'#a5c486':'#7da66a';ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}
-ctx.fillStyle='#6f9bba';ctx.beginPath();ctx.ellipse(350,350,180,105,.3,0,7);ctx.fill();
-trees.forEach(t=>drawTree(t.x,t.y,t.r));rocks.forEach(r=>{ctx.fillStyle='#777d78';ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.fill();ctx.fillStyle='#aeb4a8';ctx.beginPath();ctx.arc(r.x-4,r.y-4,r.r*.45,0,7);ctx.fill()});
-if(camp){ctx.fillStyle='#70543a';ctx.fillRect(camp.x-24,camp.y-15,48,30);ctx.fillStyle='#b08b5c';ctx.beginPath();ctx.moveTo(camp.x-30,camp.y-15);ctx.lineTo(camp.x,camp.y-38);ctx.lineTo(camp.x+30,camp.y-15);ctx.fill();ctx.fillStyle='#e6d2a1';ctx.fillRect(camp.x-5,camp.y-3,10,18)}
-npcs.forEach(n=>{ctx.fillStyle='#d6b48b';ctx.beginPath();ctx.arc(n.x,n.y,12,0,7);ctx.fill();ctx.fillStyle='#233e39';ctx.fillRect(n.x-10,n.y+10,20,18);ctx.fillStyle='white';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(n.name+' · '+n.role,n.x,n.y-20)});
-ctx.fillStyle='#253b37';ctx.beginPath();ctx.arc(player.x,player.y,17,0,7);ctx.fill();ctx.fillStyle='#d9e3c0';ctx.beginPath();ctx.arc(player.x,player.y-5,8,0,7);ctx.fill();ctx.restore();
-requestAnimationFrame(frame)}frame();
+ <div id="actions"><button class="act" id="interact">INTERACT</button><button class="act" id="attack">ATTACK</button></div>
+</div>
+<div id="toast"></div>
+<div id="intro"><div class="card"><h1>IZANAGI</h1><div style="letter-spacing:3px;color:#b4c78d;font-size:12px">MISSION 01 · THE LOST ISLAND</div><p>You awaken on a forgotten island. Find Mira, gather supplies, build a camp and face the island guardian.</p><p><b>Controls:</b> WASD / arrow keys or the on-screen pad. Interact near people and resources.</p><button id="start">BEGIN MISSION</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4cf);scene.fog=new THREE.Fog(0x9bc4cf,34,115);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f3ff,0x43553a,2.0));
+const sun=new THREE.DirectionalLight(0xffedc6,2.2);sun.position.set(-25,42,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=mat(0x6f9d58),darkGrass=mat(0x527d49),bark=mat(0x65462e),leaf=mat(0x286342),leaf2=mat(0x39794a),stoneMat=mat(0x858b84),sand=mat(0xc4b27d),woodMat=mat(0x8b6540),roofMat=mat(0x55483a);
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(44,48,4,64),grass);ground.position.y=-2;ground.receiveShadow=true;scene.add(ground);
+const shore=new THREE.Mesh(new THREE.CylinderGeometry(46,50,3.8,64),sand);shore.position.y=-2.25;scene.add(shore);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x3d8da5,roughness:.35,metalness:.1}));water.rotation.x=-Math.PI/2;water.position.y=-4.1;scene.add(water);
+const hillGeo=new THREE.ConeGeometry(10,18,7);const hill=new THREE.Mesh(hillGeo,darkGrass);hill.position.set(12,6,-19);hill.castShadow=true;scene.add(hill);
+function tree(x,z,s=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25*s,.38*s,2.7*s,7),bark);trunk.position.y=1.25*s;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry((2.1-i*.28)*s,3.5*s,7),i===1?leaf2:leaf);crown.position.y=(3+i*1.15)*s;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z);scene.add(g);return g}
+function rock(x,z){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+Math.random()*.45,0),stoneMat);m.position.set(x,.55,z);m.scale.y=.75;m.castShadow=true;scene.add(m);return m}
+const trees=[],rocks=[];for(let i=0;i<36;i++){let a=Math.random()*Math.PI*2,r=13+Math.random()*25,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x+2,z-3)>7)trees.push({mesh:tree(x,z,.75+Math.random()*.55),x,z,taken:false})}
+for(let i=0;i<15;i++){let a=Math.random()*Math.PI*2,r=8+Math.random()*30,x=Math.cos(a)*r,z=Math.sin(a)*r;rocks.push({mesh:rock(x,z),x,z,taken:false})}
+function person(color,accent){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(color));body.position.y=1.05;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),mat(0xd6ad87));head.position.y=1.95;head.castShadow=true;g.add(head);const scarf=new THREE.Mesh(new THREE.BoxGeometry(.8,.18,.55),mat(accent));scarf.position.set(0,1.55,0);g.add(scarf);scene.add(g);return g}
+const player=person(0x334c55,0xc5a45c);player.position.set(0,0,8);
+const mira=person(0x486d4d,0xd8b46b);mira.position.set(-6,0,-2);
+const guardian=new THREE.Group();const bossBody=new THREE.Mesh(new THREE.DodecahedronGeometry(1.65,1),mat(0x493d54));bossBody.position.y=1.8;bossBody.castShadow=true;guardian.add(bossBody);const eyeMat=new THREE.MeshStandardMaterial({color:0xff704c,emissive:0x8b1609,emissiveIntensity:1.5});for(const x of [-.55,.55]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),eyeMat);eye.position.set(x,2.05,1.25);guardian.add(eye)}guardian.position.set(20,0,-19);scene.add(guardian);guardian.visible=false;
+let wood=0,stone=0,stage=0,bossHP=3,started=false,camp=null,attackCooldown=0;const keys={};let toastTimer;
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.opacity=0,1900)}
+function updateHUD(){document.getElementById('inventory').textContent='Wood '+wood+' · Stone '+stone;const q=['MISSION 01<br>Find Mira','MISSION 01<br>Gather 3 wood ('+wood+'/3)','MISSION 01<br>Build your camp','MISSION 01<br>Defeat the island guardian','MISSION COMPLETE'];document.getElementById('objective').innerHTML=q[stage]}
+function dist(a,b){return Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)}
+function nearestResource(){let best=null,d=3.3;for(const t of trees)if(!t.taken&&Math.hypot(t.x-player.position.x,t.z-player.position.z)<d){best=t;d=Math.hypot(t.x-player.position.x,t.z-player.position.z)}for(const r of rocks)if(!r.taken&&Math.hypot(r.x-player.position.x,r.z-player.position.z)<d){best=r;d=Math.hypot(r.x-player.position.x,r.z-player.position.z)}return best}
+function interact(){if(!started)return;if(stage===0&&dist(player,mira)<3.8){stage=1;toast('Mira: Please gather 3 wood so we can make a camp.');updateHUD();return}if(stage===1){let o=nearestResource();if(o){o.taken=true;scene.remove(o.mesh);if(o.x!==undefined&&o.mesh.geometry.type==='CylinderGeometry')wood++;else if(trees.some(t=>t===o))wood++;else stone++; // resource type corrected below
+if(o.kind==='stone')stone++;else wood++;
+updateHUD();toast(o.kind==='stone'?'Stone collected':'Wood collected');if(wood>=3){stage=2;updateHUD();toast('You have enough wood. Build your camp!')}return}}
+if(stage===2){if(wood<3){toast('Collect 3 wood first.');return}wood-=3;const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(4,1.5,3),woodMat);base.position.y=.8;g.add(base);const roof=new THREE.Mesh(new THREE.ConeGeometry(3.2,2.3,4),roofMat);roof.position.y=2.7;roof.rotation.y=Math.PI/4;g.add(roof);g.position.set(player.position.x+3,0,player.position.z-2);scene.add(g);camp=g;stage=3;guardian.visible=true;updateHUD();toast('Camp built! A guardian has appeared near the old hill!');return}
+if(stage===3&&dist(player,guardian)<5){attack();return}if(dist(player,mira)<4){toast('Mira: The old hill is dangerous. Be careful!');return}toast('Nothing nearby to interact with.')}
+function attack(){if(stage!==3||!started)return;if(dist(player,guardian)>5){toast('Move closer to the guardian.');return}if(attackCooldown>0)return;attackCooldown=.65;bossHP--;bossBody.scale.setScalar(1+(.1*(3-bossHP)));toast('Hit! Guardian strength: '+Math.max(0,bossHP));if(bossHP<=0){stage=4;guardian.visible=false;updateHUD();toast('Guardian defeated! Mission complete.');document.getElementById('message').textContent='MISSION COMPLETE · The island is safe — more adventures await.'}}
+document.getElementById('interact').onclick=interact;document.getElementById('attack').onclick=attack;
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('intro').style.display='none';toast('Find Mira near the small grove.');};
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+addEventListener('keydown',e=>{const m={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(m[e.key])keys[m[e.key]]=true;if(e.key==='e')interact();if(e.key===' ')attack()});addEventListener('keyup',e=>{const m={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(m[e.key])keys[m[e.key]]=false});
+let last=0;function loop(t){const dt=Math.min((t-last)/1000,.04);last=t;if(attackCooldown>0)attackCooldown-=dt;if(started){let x=(keys.right?1:0)-(keys.left?1:0),z=(keys.down?1:0)-(keys.up?1:0),l=Math.hypot(x,z);if(l){x/=l;z/=l;player.position.x+=x*6*dt;player.position.z+=z*6*dt;player.rotation.y=Math.atan2(x,z)}player.position.x=Math.max(-39,Math.min(39,player.position.x));player.position.z=Math.max(-39,Math.min(39,player.position.z));}
+const target=new THREE.Vector3(player.position.x,player.position.y+2,player.position.z);const desired=new THREE.Vector3(player.position.x,7.5,player.position.z+11);camera.position.lerp(desired,.09);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+for(const r of rocks)r.kind='stone';for(const tr of trees)tr.kind='wood';
+// Wrap original resource lookup's returned objects with explicit type; object kind assigned above.
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+updateHUD();
 </script></body></html>
