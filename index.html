@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>IZANAGI — First Steps</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a18;color:#f2f0df;font-family:system-ui,Arial}
+#game{display:block;width:100vw;height:100dvh;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#14231edb;border:1px solid #8ea78a66;border-radius:12px;padding:9px 12px;backdrop-filter:blur(5px);font-size:13px}
+#tip{position:fixed;left:50%;top:74px;transform:translateX(-50%);max-width:90vw;text-align:center}
+#controls{position:fixed;bottom:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:4px;pointer-events:auto}
+.ctrl{border:1px solid #d7e6c777;background:#172a22cc;color:white;border-radius:12px;font-size:20px;touch-action:none}
+#actions{display:flex;gap:8px;pointer-events:auto;align-items:end}.action{background:#b4c78d;color:#172019;border:0;border-radius:12px;padding:12px 14px;font-weight:700}
+#toast{position:fixed;bottom:135px;left:50%;transform:translateX(-50%);background:#18271fee;padding:10px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="panel"><b>IZANAGI</b><br><span id="stats">Wood 0 · Stone 0</span></div><div class="panel" id="quest">Quest: Gather 3 wood</div></div>
+<div id="tip" class="panel">Explore the island. Collect resources and meet the villagers.</div>
+<div id="controls">
+ <div class="pad">
+  <span></span><button class="ctrl" data-k="up">▲</button><span></span>
+  <button class="ctrl" data-k="left">◀</button><span></span><button class="ctrl" data-k="right">▶</button>
+  <span></span><button class="ctrl" data-k="down">▼</button><span></span>
+ </div>
+ <div id="actions"><button class="action" id="collect">Collect</button><button class="action" id="build">Build camp</button></div>
+</div><div id="toast"></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const world={w:1900,h:1400},player={x:950,y:700,r:15,speed:2.7},keys={},resources={wood:0,stone:0},trees=[],rocks=[],npcs=[{x:1090,y:670,name:'Mira',role:'Farmer'},{x:820,y:820,name:'Ren',role:'Trader'}];let camp=null;
+for(let i=0;i<48;i++){let x=120+Math.random()*1660,y=120+Math.random()*1160;if(Math.hypot(x-950,y-700)>130)trees.push({x,y,r:20+Math.random()*7})}
+for(let i=0;i<25;i++){let x=100+Math.random()*1700,y=100+Math.random()*1200;if(Math.hypot(x-950,y-700)>100)rocks.push({x,y,r:12+Math.random()*8})}
+let toastTimer;function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1700)}
+function near(list){return list.find(o=>Math.hypot(o.x-player.x,o.y-player.y)<55)}
+function collect(){let t=near(trees);if(t){trees.splice(trees.indexOf(t),1);resources.wood++;toast('Collected wood!');update();return}let r=near(rocks);if(r){rocks.splice(rocks.indexOf(r),1);resources.stone++;toast('Collected stone!');update();return}toast('Move closer to a tree or rock.')}
+function build(){if(camp){toast('Your camp is already built.');return}if(resources.wood<3){toast('You need 3 wood to build a camp.');return}resources.wood-=3;camp={x:player.x+35,y:player.y+10};toast('Camp built! Your first home is ready.');update()}
+function update(){document.getElementById('stats').textContent='Wood '+resources.wood+' · Stone '+resources.stone;document.getElementById('quest').textContent=camp?'Quest: Explore the island':'Quest: Gather 3 wood ('+resources.wood+'/3)'}
+document.getElementById('collect').onclick=collect;document.getElementById('build').onclick=build;
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+addEventListener('keydown',e=>{let m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(m[e.key])keys[m[e.key]]=true;if(e.key==='e')collect()});addEventListener('keyup',e=>{let m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(m[e.key])keys[m[e.key]]=false});
+function drawTree(x,y,r){ctx.fillStyle='#59452d';ctx.fillRect(x-5,y-r*.1,10,r*.9);ctx.fillStyle='#2e6846';ctx.beginPath();ctx.arc(x,y-r*.45,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#47845a';ctx.beginPath();ctx.arc(x-7,y-r*.55,r*.62,0,Math.PI*2);ctx.fill()}
+function frame(){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0),len=Math.hypot(dx,dy)||1;player.x=Math.max(25,Math.min(world.w-25,player.x+dx/len*player.speed));player.y=Math.max(25,Math.min(world.h-25,player.y+dy/len*player.speed));
+let camX=player.x-W/2,camY=player.y-H/2;ctx.fillStyle='#83a96e';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(-camX,-camY);
+ctx.fillStyle='#91b779';ctx.fillRect(0,0,world.w,world.h);
+for(let i=0;i<180;i++){let x=(i*197)%world.w,y=(i*313)%world.h;ctx.fillStyle=i%2?'#a5c486':'#7da66a';ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}
+ctx.fillStyle='#6f9bba';ctx.beginPath();ctx.ellipse(350,350,180,105,.3,0,7);ctx.fill();
+trees.forEach(t=>drawTree(t.x,t.y,t.r));rocks.forEach(r=>{ctx.fillStyle='#777d78';ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.fill();ctx.fillStyle='#aeb4a8';ctx.beginPath();ctx.arc(r.x-4,r.y-4,r.r*.45,0,7);ctx.fill()});
+if(camp){ctx.fillStyle='#70543a';ctx.fillRect(camp.x-24,camp.y-15,48,30);ctx.fillStyle='#b08b5c';ctx.beginPath();ctx.moveTo(camp.x-30,camp.y-15);ctx.lineTo(camp.x,camp.y-38);ctx.lineTo(camp.x+30,camp.y-15);ctx.fill();ctx.fillStyle='#e6d2a1';ctx.fillRect(camp.x-5,camp.y-3,10,18)}
+npcs.forEach(n=>{ctx.fillStyle='#d6b48b';ctx.beginPath();ctx.arc(n.x,n.y,12,0,7);ctx.fill();ctx.fillStyle='#233e39';ctx.fillRect(n.x-10,n.y+10,20,18);ctx.fillStyle='white';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(n.name+' · '+n.role,n.x,n.y-20)});
+ctx.fillStyle='#253b37';ctx.beginPath();ctx.arc(player.x,player.y,17,0,7);ctx.fill();ctx.fillStyle='#d9e3c0';ctx.beginPath();ctx.arc(player.x,player.y-5,8,0,7);ctx.fill();ctx.restore();
+requestAnimationFrame(frame)}frame();
+</script></body></html>
